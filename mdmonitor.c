@@ -884,6 +884,9 @@ static int check_array(struct state *st, struct mdstat_ent *mdstat,
 			disks_info[i].major = disks_info[i].minor = 0;
 	}
 	last_disk = i;
+	if (remaining_disks > 0)
+		pr_err("%s: %d disks missing, nr_disks=%d, last=%d\n",
+		       st->devnm, remaining_disks, array.nr_disks, last_disk);
 
 	if (is_mdstat_ent_subarray(mse)) {
 		char *sl;
@@ -917,9 +920,11 @@ static int check_array(struct state *st, struct mdstat_ent *mdstat,
 					       minor(st->devid[i]), 1, prefer);
 		change = newstate ^ st->devstate[i];
 		if (st->utime && change && !st->err && !new_array) {
-			if ((st->devstate[i]&change) & (1 << MD_DISK_SYNC))
+			if ((st->devstate[i]&change) & (1 << MD_DISK_SYNC)) {
 				alert(EVENT_FAIL, NULL, 0, dev, dv);
-			else if ((newstate & (1 << MD_DISK_FAULTY)) &&
+				pr_err("%s: EVENT_FAIL disk %d, last %d, state old/new %08x/%08x\n",
+				       st->devnm, i, last_disk, st->devstate[i], newstate);
+			} else if ((newstate & (1 << MD_DISK_FAULTY)) &&
 				 (disc.major || disc.minor) &&
 				 st->devid[i] == makedev(disc.major,
 							 disc.minor))
